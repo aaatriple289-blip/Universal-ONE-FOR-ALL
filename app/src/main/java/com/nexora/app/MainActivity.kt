@@ -256,7 +256,7 @@ private fun HomeScreen(onOpen: (Destination) -> Unit, onBrowserSearch: (String) 
         SectionHeading("Your essentials", "The MVP tools that are ready to explore")
         Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             EssentialCard("NEXORA AI", "Assistant hub", Icons.Filled.AutoAwesome, Modifier.weight(1f)) { onOpen(Destination.AI) }
-            EssentialCard("WATCH", "Free open films", Icons.Filled.PlayCircle, Modifier.weight(1f)) { onOpen(Destination.WATCH) }
+            EssentialCard("WATCH", "Video platforms", Icons.Filled.PlayCircle, Modifier.weight(1f)) { onOpen(Destination.WATCH) }
         }
         Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             EssentialCard("BROWSER", "Explore the web", Icons.Filled.Language, Modifier.weight(1f)) { onOpen(Destination.BROWSER) }
@@ -271,7 +271,7 @@ private fun HomeScreen(onOpen: (Destination) -> Unit, onBrowserSearch: (String) 
             FutureFeatureRow(Icons.Filled.Folder, "NEXORA FILES", "Cloud document workspace", "Planned")
             FutureFeatureRow(Icons.Filled.MusicNote, "NEXORA MUSIC", "Music and podcasts", "Planned")
         }
-        Text("MVP 0.1.0 · More connected services will arrive in later releases.", color = Muted, fontSize = 11.sp)
+        Text("NEXORA 0.2.0 · Video discovery opens official provider pages.", color = Muted, fontSize = 11.sp)
     }
 }
 
