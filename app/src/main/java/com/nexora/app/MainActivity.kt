@@ -1,6 +1,10 @@
 package com.nexora.app
 
 import android.content.Context
+import android.app.DownloadManager
+import android.os.Environment
+import android.webkit.CookieManager
+import android.webkit.URLUtil
 import android.net.Uri
 import android.os.Bundle
 import android.webkit.SslErrorHandler
@@ -124,8 +128,8 @@ private fun NexoraApp() {
                     }
                 )
                 Destination.WATCH -> WatchScreen(
-                    onBrowseOfficial = {
-                        browserStart = "https://www.youtube.com/results?search_query=free+full+movies+official"
+                    onBrowseOfficial = { query ->
+                        browserStart = "https://www.youtube.com/results?search_query=" + Uri.encode(query)
                         destination = Destination.BROWSER
                     }
                 )
@@ -319,37 +323,91 @@ private fun FutureFeatureRow(icon: androidx.compose.ui.graphics.vector.ImageVect
 }
 
 @Composable
-private fun WatchScreen(onBrowseOfficial: () -> Unit) {
+private fun WatchScreen(onBrowseOfficial: (String) -> Unit) {
     var selectedCategory by remember { mutableStateOf("Featured") }
+    val categories = listOf("Featured", "Movies", "Animation", "Documentary", "Shorts", "Sports", "Education")
+    val query = when (selectedCategory) {
+        "Documentary" -> "free full documentary official"
+        "Shorts" -> "free short films official"
+        "Sports" -> "free sports highlights official"
+        "Education" -> "free educational videos official"
+        "Animation" -> "free open licensed animation films"
+        else -> "free full movies official"
+    }
+    val showOpenMovie = selectedCategory in listOf("Featured", "Movies", "Animation")
+
     ScreenColumn {
-        ScreenTitle("NEXORA WATCH", "Free-to-watch videos from sources that permit access.")
-        Row(horizontalArrangement = Arrangement.spacedBy(7.dp)) {
-            listOf("Featured", "Movies", "Animation", "Documentary", "Shorts").forEach { category ->
+        ScreenTitle("NEXORA WATCH", "Discover free-to-watch videos from sources that permit access.")
+        Row(
+            modifier = Modifier.horizontalScroll(rememberScrollState()),
+            horizontalArrangement = Arrangement.spacedBy(7.dp)
+        ) {
+            categories.forEach { category ->
                 FilterChip(
                     selected = selectedCategory == category,
                     onClick = { selectedCategory = category },
                     label = { Text(category, fontSize = 10.sp) },
-                    colors = FilterChipDefaults.filterChipColors(selectedContainerColor = Color(0xFF332D61), selectedLabelColor = White)
+                    colors = FilterChipDefaults.filterChipColors(
+                        selectedContainerColor = Color(0xFF332D61),
+                        selectedLabelColor = White
+                    )
                 )
             }
         }
-        MoviePlayerCard(sampleMovie)
-        SectionHeading("Discover more", "Use official providers for their free catalogues")
-        GlassCard {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Icon(Icons.Filled.VideoLibrary, contentDescription = null, tint = Cyan, modifier = Modifier.size(28.dp))
-                Column(modifier = Modifier.weight(1f).padding(start = 12.dp)) {
-                    Text("Official free video channels", color = White, fontWeight = FontWeight.Bold, fontSize = 13.sp)
-                    Text("Search public videos and free-to-watch channels on YouTube.", color = Muted, fontSize = 11.sp)
+        if (showOpenMovie) {
+            MoviePlayerCard(sampleMovie)
+            SectionHeading("More open movies", "Explore additional films from official and licensed catalogues")
+            GlassCard {
+                Text("Open movie collection", color = White, fontWeight = FontWeight.Bold, fontSize = 14.sp)
+                Text(
+                    "The built-in player currently features Big Buck Bunny, an openly licensed animated film. More titles can be added after their playback URLs and license terms are verified.",
+                    color = Muted,
+                    fontSize = 11.sp,
+                    lineHeight = 16.sp
+                )
+            }
+        } else {
+            GlassCard {
+                Icon(Icons.Filled.VideoLibrary, contentDescription = null, tint = Cyan, modifier = Modifier.size(30.dp))
+                Text("Explore $selectedCategory", color = White, fontWeight = FontWeight.Bold, fontSize = 17.sp)
+                Text(
+                    "Find free-to-watch $selectedCategory videos from official channels and providers. NEXORA opens the provider's results rather than copying or rehosting their content.",
+                    color = Muted,
+                    fontSize = 12.sp,
+                    lineHeight = 17.sp
+                )
+                Button(
+                    onClick = { onBrowseOfficial(query) },
+                    modifier = Modifier.fillMaxWidth(),
+                    colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF39316A))
+                ) {
+                    Icon(Icons.Filled.OpenInBrowser, contentDescription = null)
+                    Spacer(Modifier.width(8.dp))
+                    Text("Find free $selectedCategory")
                 }
             }
-            Button(onClick = onBrowseOfficial, modifier = Modifier.fillMaxWidth(), colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF39316A))) {
-                Icon(Icons.Filled.OpenInBrowser, contentDescription = null)
-                Spacer(Modifier.width(8.dp))
-                Text("Explore official videos")
+        }
+        SectionHeading("Free and legal viewing", "Availability depends on the source and your region")
+        GlassCard {
+            Text("What NEXORA includes", color = White, fontWeight = FontWeight.Bold, fontSize = 13.sp)
+            listOf(
+                "Openly licensed films playable in the built-in player",
+                "Official provider discovery for shorts, documentaries and other categories",
+                "No unauthorised copies of commercial films",
+                "No subscription required for the featured open movie"
+            ).forEach { line ->
+                Row(verticalAlignment = Alignment.Top) {
+                    Icon(Icons.Filled.CheckCircleOutline, contentDescription = null, tint = Cyan, modifier = Modifier.size(17.dp))
+                    Text(line, color = Muted, fontSize = 11.sp, modifier = Modifier.padding(start = 8.dp))
+                }
             }
         }
-        Text("Content note: the featured Big Buck Bunny sample is credited to the Blender Foundation and released under CC BY 3.0. NEXORA does not host or redistribute commercial films. Provider availability and regional restrictions may vary.", color = Muted, fontSize = 10.sp, lineHeight = 15.sp)
+        Text(
+            "Big Buck Bunny by the Blender Foundation is licensed under Creative Commons Attribution 3.0. NEXORA does not host or redistribute commercial films. Provider availability, advertisements and regional restrictions may vary.",
+            color = Muted,
+            fontSize = 10.sp,
+            lineHeight = 15.sp
+        )
     }
 }
 
@@ -396,11 +454,35 @@ private fun MoviePlayerCard(movie: Movie) {
 
 @Composable
 private fun BrowserScreen(initialUrl: String, onNavigate: (String) -> Unit) {
+    val context = LocalContext.current
+    val preferences = remember { context.getSharedPreferences("nexora_browser", Context.MODE_PRIVATE) }
     var address by remember { mutableStateOf(initialUrl) }
     var currentUrl by remember { mutableStateOf(initialUrl) }
     var progress by remember { mutableIntStateOf(0) }
     var webView by remember { mutableStateOf<WebView?>(null) }
     var pageTitle by remember { mutableStateOf("Private, built-in browsing") }
+    var bookmarks by remember {
+        mutableStateOf(preferences.getStringSet("bookmarks", emptySet())?.toList() ?: emptyList())
+    }
+    var showBookmarks by remember { mutableStateOf(false) }
+
+    fun navigate(targetText: String) {
+        val target = browserUrl(targetText)
+        address = target
+        currentUrl = target
+        onNavigate(target)
+        webView?.loadUrl(target)
+    }
+
+    fun toggleBookmark() {
+        val updated = if (bookmarks.contains(currentUrl)) {
+            bookmarks.filterNot { it == currentUrl }
+        } else {
+            bookmarks + currentUrl
+        }
+        bookmarks = updated
+        preferences.edit().putStringSet("bookmarks", updated.toSet()).apply()
+    }
 
     LaunchedEffect(initialUrl) {
         if (initialUrl != currentUrl) {
@@ -431,31 +513,76 @@ private fun BrowserScreen(initialUrl: String, onNavigate: (String) -> Unit) {
                     unfocusedBorderColor = Color(0x443E496B)
                 ),
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri, imeAction = ImeAction.Go),
-                keyboardActions = KeyboardActions(onGo = {
-                    val target = browserUrl(address)
-                    address = target
-                    currentUrl = target
-                    onNavigate(target)
-                    webView?.loadUrl(target)
-                })
+                keyboardActions = KeyboardActions(onGo = { navigate(address) })
             )
-            IconButton(onClick = {
-                val target = browserUrl(address)
-                address = target
-                currentUrl = target
-                onNavigate(target)
-                webView?.loadUrl(target)
-            }) { Icon(Icons.Filled.ArrowForward, contentDescription = "Go", tint = Violet) }
+            IconButton(onClick = { navigate(address) }) {
+                Icon(Icons.Filled.ArrowForward, contentDescription = "Go", tint = Violet)
+            }
         }
-        Row(horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.CenterVertically) {
-            IconButton(onClick = { webView?.goBack() }, enabled = webView?.canGoBack() == true) { Icon(Icons.Filled.ArrowBack, contentDescription = "Back", tint = White) }
-            IconButton(onClick = { webView?.goForward() }, enabled = webView?.canGoForward() == true) { Icon(Icons.Filled.ArrowForward, contentDescription = "Forward", tint = White) }
-            IconButton(onClick = { webView?.reload() }) { Icon(Icons.Filled.Refresh, contentDescription = "Refresh", tint = White) }
-            Spacer(Modifier.weight(1f))
-            Text("HTTPS preferred · Safe settings", color = Muted, fontSize = 9.sp)
+        Row(horizontalArrangement = Arrangement.spacedBy(2.dp), verticalAlignment = Alignment.CenterVertically) {
+            IconButton(onClick = { webView?.goBack() }, enabled = webView?.canGoBack() == true) {
+                Icon(Icons.Filled.ArrowBack, contentDescription = "Back", tint = White)
+            }
+            IconButton(onClick = { webView?.goForward() }, enabled = webView?.canGoForward() == true) {
+                Icon(Icons.Filled.ArrowForward, contentDescription = "Forward", tint = White)
+            }
+            IconButton(onClick = { webView?.reload() }) {
+                Icon(Icons.Filled.Refresh, contentDescription = "Refresh", tint = White)
+            }
+            IconButton(onClick = { if (currentUrl.startsWith("https://") || currentUrl.startsWith("http://")) toggleBookmark() }) {
+                Icon(
+                    if (bookmarks.contains(currentUrl)) Icons.Filled.Bookmark else Icons.Filled.BookmarkBorder,
+                    contentDescription = "Save bookmark",
+                    tint = if (bookmarks.contains(currentUrl)) Cyan else White
+                )
+            }
+            Box {
+                IconButton(onClick = { showBookmarks = true }) {
+                    Icon(Icons.Filled.Bookmarks, contentDescription = "Bookmarks", tint = White)
+                }
+                DropdownMenu(expanded = showBookmarks, onDismissRequest = { showBookmarks = false }) {
+                    if (bookmarks.isEmpty()) {
+                        DropdownMenuItem(
+                            text = { Text("No bookmarks saved") },
+                            onClick = { showBookmarks = false }
+                        )
+                    } else {
+                        bookmarks.forEach { saved ->
+                            DropdownMenuItem(
+                                text = { Text(saved, maxLines = 1, overflow = TextOverflow.Ellipsis) },
+                                onClick = {
+                                    navigate(saved)
+                                    showBookmarks = false
+                                }
+                            )
+                        }
+                    }
+                }
+            }
+        }
+        Row(
+            modifier = Modifier.horizontalScroll(rememberScrollState()),
+            horizontalArrangement = Arrangement.spacedBy(6.dp)
+        ) {
+            listOf(
+                "YouTube" to "https://www.youtube.com",
+                "Wikipedia" to "https://www.wikipedia.org",
+                "Khan Academy" to "https://www.khanacademy.org",
+                "Internet Archive" to "https://archive.org"
+            ).forEach { (label, url) ->
+                AssistChip(
+                    onClick = { navigate(url) },
+                    label = { Text(label, fontSize = 10.sp) }
+                )
+            }
         }
         if (progress in 1..99) {
-            LinearProgressIndicator(progress = { progress / 100f }, modifier = Modifier.fillMaxWidth(), color = Violet, trackColor = PanelLight)
+            LinearProgressIndicator(
+                progress = { progress / 100f },
+                modifier = Modifier.fillMaxWidth(),
+                color = Violet,
+                trackColor = PanelLight
+            )
         }
         AndroidView(
             modifier = Modifier.fillMaxSize().clip(RoundedCornerShape(16.dp)).background(Color.White),
@@ -472,6 +599,23 @@ private fun BrowserScreen(initialUrl: String, onNavigate: (String) -> Unit) {
                     settings.mixedContentMode = WebSettings.MIXED_CONTENT_NEVER_ALLOW
                     settings.safeBrowsingEnabled = true
                     settings.cacheMode = WebSettings.LOAD_DEFAULT
+                    setDownloadListener { url, userAgent, contentDisposition, mimeType, _ ->
+                        try {
+                            val fileName = URLUtil.guessFileName(url, contentDisposition, mimeType)
+                            val request = DownloadManager.Request(Uri.parse(url))
+                                .setMimeType(mimeType)
+                                .addRequestHeader("User-Agent", userAgent)
+                                .setTitle(fileName)
+                                .setDescription("Downloaded with NEXORA Browser")
+                                .setNotificationVisibility(DownloadManager.Request.VISIBILITY_VISIBLE_NOTIFY_COMPLETED)
+                                .setDestinationInExternalPublicDir(Environment.DIRECTORY_DOWNLOADS, fileName)
+                            CookieManager.getInstance().getCookie(url)?.let { request.addRequestHeader("Cookie", it) }
+                            val manager = viewContext.getSystemService(Context.DOWNLOAD_SERVICE) as DownloadManager
+                            manager.enqueue(request)
+                        } catch (_: Exception) {
+                            pageTitle = "Download could not be started"
+                        }
+                    }
                     webViewClient = object : WebViewClient() {
                         override fun shouldOverrideUrlLoading(view: WebView?, request: WebResourceRequest?): Boolean {
                             val scheme = request?.url?.scheme?.lowercase()
@@ -493,7 +637,9 @@ private fun BrowserScreen(initialUrl: String, onNavigate: (String) -> Unit) {
                         }
                     }
                     webChromeClient = object : WebChromeClient() {
-                        override fun onProgressChanged(view: WebView?, newProgress: Int) { progress = newProgress }
+                        override fun onProgressChanged(view: WebView?, newProgress: Int) {
+                            progress = newProgress
+                        }
                     }
                     loadUrl(currentUrl)
                 }
