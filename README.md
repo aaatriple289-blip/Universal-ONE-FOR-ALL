@@ -5,7 +5,7 @@ NEXORA is an Android-first super-app MVP with a premium dark Liquid Glass-inspir
 ## Current Android MVP (0.2.0)
 
 - **Home:** unified entry point for the available NEXORA modules.
-- **Watch:** built-in Media3 playback for the openly licensed Big Buck Bunny sample; category-based discovery links for movies, animation, documentaries, shorts, sports and education. External provider availability and regional restrictions apply.
+- **Watch:** built-in Media3 playback for the openly licensed Big Buck Bunny sample; multi-provider discovery pages for movies, animation, documentaries, Shorts, sports and education. Shorts include TikTok, Instagram Reels, YouTube Shorts and Dailymotion; other categories use suitable providers such as YouTube, Vimeo, Internet Archive, Khan Academy and TED. Search terms can be edited inside Watch, and results open in the built-in browser. External provider availability, login requirements and regional restrictions apply.
 - **Browser:** built-in Android WebView browser with URL/search input, back/forward, refresh, quick links, persistent bookmarks, progress indicator and browser downloads through Android DownloadManager.
 - **Life:** personal notes and task list saved locally on the device in this MVP.
 - **Learn:** links to public learning resources.
@@ -14,7 +14,7 @@ NEXORA is an Android-first super-app MVP with a premium dark Liquid Glass-inspir
 
 ## Video rights and free viewing
 
-NEXORA does not host, rip, or redistribute copyrighted movies. The built-in player features Big Buck Bunny by the Blender Foundation, licensed under Creative Commons Attribution 3.0 (CC BY 3.0). Other categories use discovery searches on official video providers; users must follow each provider's terms, ads, licensing and regional restrictions. NEXORA does not promise access to every commercial film or new theatrical release for free.
+NEXORA does not host, rip, or redistribute copyrighted movies. The built-in player features Big Buck Bunny by the Blender Foundation, licensed under Creative Commons Attribution 3.0 (CC BY 3.0). Watch opens official provider search or category pages in the built-in browser, so playback stays on the provider's site. It does not scrape private feeds, bypass logins, or download/rehost platform videos. Public embeds and provider APIs have separate platform rules and access requirements. Other categories use discovery searches on official video providers; users must follow each provider's terms, ads, licensing and regional restrictions. NEXORA does not promise access to every commercial film or new theatrical release for free.
 
 ## MVP limitations
 
