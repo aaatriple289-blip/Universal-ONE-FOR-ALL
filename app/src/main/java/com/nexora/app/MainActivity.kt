@@ -682,7 +682,7 @@ private fun ProfileScreen() {
         }
         GlassCard {
             Text("Privacy and safety", color = White, fontWeight = FontWeight.Bold, fontSize = 15.sp)
-            Text("The built-in browser blocks cleartext HTTP pages only when explicitly configured? NEXORA allows standard HTTP and HTTPS navigation, but restricts mixed content, local file access and SSL certificate bypasses. Browser cookies and website data are managed by Android WebView.", color = Muted, fontSize = 11.sp, lineHeight = 16.sp)
+            Text("The browser prefers HTTPS, blocks mixed content, disables local file and content access, and cancels invalid SSL certificate navigation. Websites may still use their own cookies and tracking technologies.", color = Muted, fontSize = 11.sp, lineHeight = 16.sp)
         }
         Text("NEXORA — ONE FOR ALL.", color = Violet, fontSize = 11.sp, fontWeight = FontWeight.Bold, letterSpacing = 2.sp)
     }
