@@ -129,8 +129,8 @@ private fun NexoraApp() {
                     }
                 )
                 Destination.WATCH -> WatchScreen(
-                    onBrowseOfficial = { query ->
-                        browserStart = "https://www.youtube.com/results?search_query=" + Uri.encode(query)
+                    onBrowseOfficial = { url ->
+                        browserStart = url
                         destination = Destination.BROWSER
                     }
                 )
@@ -357,37 +357,15 @@ private fun WatchScreen(onBrowseOfficial: (String) -> Unit) {
         }
         if (showOpenMovie) {
             MoviePlayerCard(sampleMovie)
-            SectionHeading("More open movies", "Explore additional films from official and licensed catalogues")
-            GlassCard {
-                Text("Open movie collection", color = White, fontWeight = FontWeight.Bold, fontSize = 14.sp)
-                Text(
-                    "The built-in player currently features Big Buck Bunny, an openly licensed animated film. More titles can be added after their playback URLs and license terms are verified.",
-                    color = Muted,
-                    fontSize = 11.sp,
-                    lineHeight = 16.sp
-                )
-            }
+            SectionHeading("Discover more", "Open provider results for more films and animation")
         } else {
-            GlassCard {
-                Icon(Icons.Filled.VideoLibrary, contentDescription = null, tint = Cyan, modifier = Modifier.size(30.dp))
-                Text("Explore $selectedCategory", color = White, fontWeight = FontWeight.Bold, fontSize = 17.sp)
-                Text(
-                    "Find free-to-watch $selectedCategory videos from official channels and providers. NEXORA opens the provider's results rather than copying or rehosting their content.",
-                    color = Muted,
-                    fontSize = 12.sp,
-                    lineHeight = 17.sp
-                )
-                Button(
-                    onClick = { onBrowseOfficial(query) },
-                    modifier = Modifier.fillMaxWidth(),
-                    colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF39316A))
-                ) {
-                    Icon(Icons.Filled.OpenInBrowser, contentDescription = null)
-                    Spacer(Modifier.width(8.dp))
-                    Text("Find free $selectedCategory")
-                }
-            }
+            SectionHeading("Explore $selectedCategory", "Choose a provider to see live video results")
         }
+        VideoDiscoverySources(
+            category = selectedCategory,
+            defaultQuery = query,
+            onOpenUrl = onBrowseOfficial
+        )
         SectionHeading("Free and legal viewing", "Availability depends on the source and your region")
         GlassCard {
             Text("What NEXORA includes", color = White, fontWeight = FontWeight.Bold, fontSize = 13.sp)
